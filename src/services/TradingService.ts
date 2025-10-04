@@ -6,6 +6,9 @@ import {
   User,
   Portfolio,
   PortfolioHolding,
+  TransactionProps, // Importar TransactionProps
+  OrderAction, // Importar OrderAction
+  TransactionStatus, // Importar TransactionStatus
 } from "../models/types";
 import { storage } from "../utils/storage";
 import { config } from "../config/config";
@@ -34,7 +37,7 @@ export class TradingService {
 
     // Calcular costo total incluyendo comisiones
     const grossAmount = quantity * executionPrice;
-    const fees = this.calculateFees(grossAmount, "buy");
+    const fees = this.calculateFees(grossAmount, OrderAction.BUY); // Usar OrderAction.BUY
     const totalCost = grossAmount + fees;
 
     // Verificar fondos suficientes
@@ -42,17 +45,19 @@ export class TradingService {
       throw new Error("Fondos insuficientes");
     }
 
-    // Crear transacción
-    const transactionId = this.generateTransactionId();
-    const transaction = new Transaction(
-      transactionId,
-      userId,
-      "buy",
-      symbol,
-      quantity,
-      executionPrice,
-      fees
-    );
+    // 1. Crear el objeto de propiedades (Props) para la Transaction
+    const props: TransactionProps = {
+      id: this.generateTransactionId(),
+      userId: userId,
+      type: OrderAction.BUY, // Usar OrderAction.BUY
+      symbol: symbol,
+      quantity: quantity,
+      price: executionPrice,
+      fees: fees,
+    };
+
+    // 2. Crear la instancia de Transaction usando el constructor que acepta Props
+    const transaction = new Transaction(props);
 
     // Completar la transacción
     transaction.complete();
@@ -68,7 +73,7 @@ export class TradingService {
     storage.addTransaction(transaction);
 
     // Simular volatilidad del mercado después de la operación
-    this.simulateMarketImpact(symbol, quantity, "buy");
+    this.simulateMarketImpact(symbol, quantity, OrderAction.BUY);
 
     return transaction;
   }
@@ -107,20 +112,22 @@ export class TradingService {
 
     // Calcular beneficio bruto y comisiones
     const grossAmount = quantity * executionPrice;
-    const fees = this.calculateFees(grossAmount, "sell");
+    const fees = this.calculateFees(grossAmount, OrderAction.SELL); // Usar OrderAction.SELL
     const netAmount = grossAmount - fees;
 
-    // Crear transacción
-    const transactionId = this.generateTransactionId();
-    const transaction = new Transaction(
-      transactionId,
-      userId,
-      "sell",
-      symbol,
-      quantity,
-      executionPrice,
-      fees
-    );
+    // 1. Crear el objeto de propiedades (Props) para la Transaction
+    const props: TransactionProps = {
+      id: this.generateTransactionId(),
+      userId: userId,
+      type: OrderAction.SELL, // Usar OrderAction.SELL
+      symbol: symbol,
+      quantity: quantity,
+      price: executionPrice,
+      fees: fees,
+    };
+
+    // 2. Crear la instancia de Transaction usando el constructor que acepta Props
+    const transaction = new Transaction(props);
 
     // Completar la transacción
     transaction.complete();
@@ -136,15 +143,15 @@ export class TradingService {
     storage.addTransaction(transaction);
 
     // Simular volatilidad del mercado después de la operación
-    this.simulateMarketImpact(symbol, quantity, "sell");
+    this.simulateMarketImpact(symbol, quantity, OrderAction.SELL);
 
     return transaction;
   }
 
   // Cálculo de comisiones
-  private calculateFees(amount: number, type: "buy" | "sell"): number {
+  private calculateFees(amount: number, type: OrderAction): number {
     const feePercentage =
-      type === "buy"
+      type === OrderAction.BUY
         ? config.tradingFees.buyFeePercentage
         : config.tradingFees.sellFeePercentage;
     const calculatedFee = amount * feePercentage;
@@ -207,7 +214,7 @@ export class TradingService {
   private simulateMarketImpact(
     symbol: string,
     quantity: number,
-    action: "buy" | "sell"
+    action: OrderAction
   ): void {
     const marketData = storage.getMarketDataBySymbol(symbol);
     if (!marketData) return;
@@ -217,7 +224,7 @@ export class TradingService {
     const priceImpact = marketData.price * impactFactor * 0.001;
 
     const newPrice =
-      action === "buy"
+      action === OrderAction.BUY
         ? marketData.price + priceImpact
         : marketData.price - priceImpact;
 

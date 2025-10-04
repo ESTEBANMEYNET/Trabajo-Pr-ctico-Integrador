@@ -1,4 +1,4 @@
-// Almacenamiento en memoria
+// Importar clases de dominio y Enums
 import {
   User,
   Asset,
@@ -6,11 +6,15 @@ import {
   Order,
   Portfolio,
   MarketData,
+  RiskLevel,
 } from "../models/types";
+import { UserFactory } from "../models/UserFactory";
+import { AssetFactory } from "../models/AssetFactory";
+import { PortfolioFactory } from "../models/PortfolioFactory";
 import { config } from "../config/config";
 
-// Base de datos simulada en memoria (se pierde al reiniciar)
-class InMemoryStorage {
+// Base de datos simulada en memoria
+export class InMemoryStorage {
   private users: Map<string, User> = new Map();
   private assets: Map<string, Asset> = new Map();
   private transactions: Transaction[] = [];
@@ -24,59 +28,41 @@ class InMemoryStorage {
 
   // Inicializar datos por defecto
   private initializeDefaultData() {
-    // Usuarios por defecto
-    const defaultUsers: User[] = [
-      new User(
-        "demo_user",
-        "demo_user",
-        "demo@example.com",
-        "demo-key-123",
-        10000.0,
-        "medium"
-      ),
-      new User(
-        "admin_user",
-        "admin_user",
-        "admin@example.com",
-        "admin-key-456",
-        50000.0,
-        "high"
-      ),
-      new User(
-        "trader_user",
-        "trader_user",
-        "trader@example.com",
-        "trader-key-789",
-        25000.0,
-        "low"
-      ),
+    const usersData = [
+        { id: "demo_user", username: "demo_user", email: "demo@example.com", apiKey: "demo-key-123", balance: 10000.0, risk: RiskLevel.MEDIUM },
+        { id: "admin_user", username: "admin_user", email: "admin@example.com", apiKey: "admin-key-456", balance: 50000.0, risk: RiskLevel.HIGH },
+        { id: "trader_user", username: "trader_user", email: "trader@example.com", apiKey: "trader-key-789", balance: 25000.0, risk: RiskLevel.LOW },
     ];
+    
+    const defaultUsers: User[] = usersData.map(data => {
+        // Usamos Factory para crear el objeto User
+        const user = UserFactory.createNewUser(data.id, data.username, data.email, data.apiKey, data.risk);
+        user.balance = data.balance; 
+        return user;
+    });
 
     defaultUsers.forEach((user) => this.users.set(user.id, user));
 
-    // Activos por defecto
     config.market.baseAssets.forEach((baseAsset) => {
-      const asset = new Asset(
+      // Usamos Factory para crear el objeto Asset
+      const asset = AssetFactory.createInitialAsset(
         baseAsset.symbol,
         baseAsset.name,
-        baseAsset.basePrice,
-        baseAsset.sector
+        baseAsset.sector,
+        baseAsset.basePrice
       );
       this.assets.set(baseAsset.symbol, asset);
-
-      // Datos de mercado iniciales
       const marketData = new MarketData(baseAsset.symbol, baseAsset.basePrice);
       this.marketData.set(baseAsset.symbol, marketData);
     });
 
-    // Portafolios iniciales vacíos
     defaultUsers.forEach((user) => {
-      const portfolio = new Portfolio(user.id);
+      // Usamos Factory para crear el objeto Portfolio
+      const portfolio = PortfolioFactory.createNewPortfolio(user.id);
       this.portfolios.set(user.id, portfolio);
     });
   }
 
-  // Métodos para usuarios
   getUserByApiKey(apiKey: string): User | undefined {
     return Array.from(this.users.values()).find(
       (user) => user.apiKey === apiKey
@@ -91,7 +77,6 @@ class InMemoryStorage {
     this.users.set(user.id, user);
   }
 
-  // Métodos para activos
   getAllAssets(): Asset[] {
     return Array.from(this.assets.values());
   }
@@ -104,7 +89,6 @@ class InMemoryStorage {
     this.assets.set(asset.symbol, asset);
   }
 
-  // Métodos para transacciones
   addTransaction(transaction: Transaction): void {
     this.transactions.push(transaction);
   }
@@ -117,7 +101,6 @@ class InMemoryStorage {
     return [...this.transactions];
   }
 
-  // Métodos para órdenes
   addOrder(order: Order): void {
     this.orders.push(order);
   }
@@ -133,7 +116,6 @@ class InMemoryStorage {
     }
   }
 
-  // Métodos para portafolios
   getPortfolioByUserId(userId: string): Portfolio | undefined {
     return this.portfolios.get(userId);
   }
@@ -142,7 +124,6 @@ class InMemoryStorage {
     this.portfolios.set(portfolio.userId, portfolio);
   }
 
-  // Métodos para datos de mercado
   getAllMarketData(): MarketData[] {
     return Array.from(this.marketData.values());
   }
@@ -156,5 +137,4 @@ class InMemoryStorage {
   }
 }
 
-// Instancia global de almacenamiento
 export const storage = new InMemoryStorage();

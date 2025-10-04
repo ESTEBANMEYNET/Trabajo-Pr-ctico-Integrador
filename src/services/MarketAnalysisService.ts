@@ -1,32 +1,26 @@
 // Servicio de análisis de mercado
-import { MarketData, Asset, Portfolio, RiskAnalysis } from "../models/types";
+import { Portfolio, RiskAnalysis, RiskLevel } from "../models/types";
 import { storage } from "../utils/storage";
 
 export class MarketAnalysisService {
-  // Análisis de riesgo del portafolio
   analyzePortfolioRisk(userId: string): RiskAnalysis {
     const portfolio = storage.getPortfolioByUserId(userId);
     if (!portfolio) {
       throw new Error("Portafolio no encontrado");
     }
 
-    // Cálculo básico de diversificación
     const diversificationScore = this.calculateDiversificationScore(portfolio);
-
-    // Cálculo básico de volatilidad
     const volatilityScore = this.calculateVolatilityScore(portfolio);
 
-    // Determinar nivel de riesgo general
-    let portfolioRisk: "low" | "medium" | "high";
+    let portfolioRisk: RiskLevel;
     if (volatilityScore < 30 && diversificationScore > 70) {
-      portfolioRisk = "low";
+      portfolioRisk = RiskLevel.LOW;
     } else if (volatilityScore < 60 && diversificationScore > 40) {
-      portfolioRisk = "medium";
+      portfolioRisk = RiskLevel.MEDIUM;
     } else {
-      portfolioRisk = "high";
+      portfolioRisk = RiskLevel.HIGH;
     }
 
-    // Generar recomendaciones básicas
     const recommendations = this.generateRiskRecommendations(
       diversificationScore,
       volatilityScore,
@@ -43,11 +37,9 @@ export class MarketAnalysisService {
     return riskAnalysis;
   }
 
-  // Calcular score de diversificación - Algoritmo simplificado
   private calculateDiversificationScore(portfolio: Portfolio): number {
     if (portfolio.holdings.length === 0) return 0;
 
-    // Contar sectores únicos
     const sectors = new Set<string>();
     portfolio.holdings.forEach((holding) => {
       const asset = storage.getAssetBySymbol(holding.symbol);
@@ -56,19 +48,16 @@ export class MarketAnalysisService {
       }
     });
 
-    // Score basado en número de sectores y distribución
     const sectorCount = sectors.size;
-    const maxSectors = 5; // Número máximo de sectores considerados
+    const maxSectors = 5;
     const sectorScore = Math.min(sectorCount / maxSectors, 1) * 50;
 
-    // Score basado en distribución de pesos
     const totalValue = portfolio.totalValue;
     let concentrationPenalty = 0;
 
     portfolio.holdings.forEach((holding) => {
       const weight = holding.currentValue / totalValue;
       if (weight > 0.3) {
-        // Penalizar concentraciones > 30%
         concentrationPenalty += (weight - 0.3) * 100;
       }
     });
@@ -78,7 +67,6 @@ export class MarketAnalysisService {
     return Math.min(sectorScore + distributionScore, 100);
   }
 
-  // Calcular score de volatilidad - Algoritmo básico
   private calculateVolatilityScore(portfolio: Portfolio): number {
     if (portfolio.holdings.length === 0) return 0;
 
@@ -94,11 +82,9 @@ export class MarketAnalysisService {
     return Math.min(weightedVolatility, 100);
   }
 
-  // Obtener volatilidad de un activo - Datos simulados
   private getAssetVolatility(symbol: string): number {
-    // Simulación básica de volatilidad por sector
     const asset = storage.getAssetBySymbol(symbol);
-    if (!asset) return 50; // Volatilidad por defecto
+    if (!asset) return 50;
 
     const volatilityBySector: { [key: string]: number } = {
       Technology: 65,
@@ -111,11 +97,10 @@ export class MarketAnalysisService {
     return volatilityBySector[asset.sector] || 50;
   }
 
-  // Generar recomendaciones
   private generateRiskRecommendations(
     diversificationScore: number,
     volatilityScore: number,
-    riskLevel: string
+    riskLevel: RiskLevel
   ): string[] {
     const recommendations: string[] = [];
 
@@ -131,7 +116,7 @@ export class MarketAnalysisService {
       );
     }
 
-    if (riskLevel === "high") {
+    if (riskLevel === RiskLevel.HIGH) {
       recommendations.push(
         "Nivel de riesgo alto detectado, revisa tu estrategia de inversión"
       );
@@ -143,7 +128,6 @@ export class MarketAnalysisService {
       );
     }
 
-    // Recomendaciones genéricas si no hay específicas
     if (recommendations.length === 0) {
       recommendations.push(
         "Tu portafolio se ve balanceado, continúa monitoreando regularmente"
@@ -153,21 +137,18 @@ export class MarketAnalysisService {
     return recommendations;
   }
 
-  // Análisis técnico básico
   performTechnicalAnalysis(symbol: string): any {
     const marketData = storage.getMarketDataBySymbol(symbol);
     if (!marketData) {
       throw new Error("Datos de mercado no encontrados");
     }
 
-    // Simulación de indicadores técnicos básicos
     const sma20 = this.calculateSimpleMovingAverage(symbol, 20);
     const sma50 = this.calculateSimpleMovingAverage(symbol, 50);
     const rsi = this.calculateRSI(symbol);
 
     let signal: "buy" | "sell" | "hold" = "hold";
 
-    // Lógica simple de señales
     if (marketData.price > sma20 && sma20 > sma50 && rsi < 70) {
       signal = "buy";
     } else if (marketData.price < sma20 && sma20 < sma50 && rsi > 30) {
@@ -185,7 +166,6 @@ export class MarketAnalysisService {
     };
   }
 
-  // Calcular SMA - Simulación básica
   private calculateSimpleMovingAverage(
     symbol: string,
     periods: number
@@ -193,18 +173,14 @@ export class MarketAnalysisService {
     const marketData = storage.getMarketDataBySymbol(symbol);
     if (!marketData) return 0;
 
-    // Simulación: SMA = precio actual +/- variación aleatoria
     const randomVariation = (Math.random() - 0.5) * 0.1; // +/- 5%
     return marketData.price * (1 + randomVariation);
   }
 
-  // Calcular RSI - Simulación básica
   private calculateRSI(symbol: string): number {
-    // Simulación: RSI aleatorio entre 20 y 80
     return 20 + Math.random() * 60;
   }
 
-  // Generar recomendaciones de inversión - Lógica básica
   generateInvestmentRecommendations(userId: string): any[] {
     const user = storage.getUserById(userId);
     const portfolio = storage.getPortfolioByUserId(userId);
@@ -215,7 +191,6 @@ export class MarketAnalysisService {
 
     const recommendations: any[] = [];
 
-    // Recomendaciones basadas en tolerancia al riesgo
     const allAssets = storage.getAllAssets();
 
     allAssets.forEach((asset) => {
@@ -226,22 +201,23 @@ export class MarketAnalysisService {
       if (!hasHolding) {
         let recommendation = "";
         let priority = 0;
+        const assetVolatility = this.getAssetVolatility(asset.symbol);
 
         if (
-          user.riskTolerance === "low" &&
-          this.getAssetVolatility(asset.symbol) < 50
+          user.riskTolerance === RiskLevel.LOW &&
+          assetVolatility < 50
         ) {
           recommendation =
             "Activo de bajo riesgo recomendado para tu perfil conservador";
           priority = 1;
         } else if (
-          user.riskTolerance === "high" &&
-          this.getAssetVolatility(asset.symbol) > 60
+          user.riskTolerance === RiskLevel.HIGH &&
+          assetVolatility > 60
         ) {
           recommendation =
             "Activo de alto crecimiento potencial para tu perfil agresivo";
           priority = 2;
-        } else if (user.riskTolerance === "medium") {
+        } else if (user.riskTolerance === RiskLevel.MEDIUM) {
           recommendation = "Activo balanceado adecuado para tu perfil moderado";
           priority = 1;
         }
@@ -254,13 +230,12 @@ export class MarketAnalysisService {
             recommendation: recommendation,
             priority: priority,
             riskLevel:
-              this.getAssetVolatility(asset.symbol) > 60 ? "high" : "medium",
+              assetVolatility > 60 ? RiskLevel.HIGH : RiskLevel.MEDIUM,
           });
         }
       }
     });
 
-    // Ordenar por prioridad
     return recommendations.sort((a, b) => b.priority - a.priority).slice(0, 5);
   }
 }
